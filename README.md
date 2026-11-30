@@ -1,0 +1,32 @@
+# Votula
+
+Votula, Ltd. — Liberland's blockchain and crypto branch. Eight pages plus a brand-language reference. Live at **https://votula.ll.land**.
+
+This repository used to be the `votula/` folder of `liberland/site` and moved here with its history. `liberlandlimited.com/votula/` only redirects here.
+
+## Deployment
+
+`.github/workflows/deploy.yml` publishes the repository as it is (no build step) on GitHub Pages on every push to `main` (or by hand: Actions → Deploy votula.ll.land → Run workflow). The deployed commit is in `/version.txt`. Settings → Pages: source GitHub Actions, custom domain votula.ll.land. DNS: `votula` CNAME `liberland.github.io`.
+
+## Development
+
+No build step: vendored React 18 plus in-browser Babel, the same pattern as `liberland-limited/`. Pages are plain HTML shells that load shared `src/*.jsx` components; `styles.css` holds the design tokens.
+
+```
+npx serve .        # any static server; do not use -s, this is a multi-page site
+npm install && npm test   # Playwright: mount, chrome, links, mobile overflow
+```
+
+The design system is documented at `brand.html`.
+
+`src/data.jsx` holds two separate blocks of facts, and the distinction matters:
+
+- `CHAIN` — the protocol Votula operates. Every value is transcribed from the
+  [`audit-freeze-2026-08-03`](https://github.com/Balazs091/Liberland-blockchain/releases/tag/audit-freeze-2026-08-03)
+  release of the Liberland EVM repository (`docs/Protocol-Parameters.md`, `docs/Architecture.md`,
+  `docs/Internal-Audit-Report.md`, `docs/Audit-Scope.md`). When the repository moves, re-transcribe here and
+  nowhere else; `tests/site.spec.js` pins the tag so a silent drift fails the suite.
+- `PLACEHOLDER` — illustrative property and grant-programme figures. Replace with audited values before launch.
+
+The site states the protocol's real status throughout: frozen for external audit, internally evidenced, and not
+approved for Ethereum mainnet launch. Do not soften that copy without a release that changes it.
