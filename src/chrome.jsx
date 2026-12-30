@@ -1,8 +1,14 @@
-// Nav + footer. Shared by every page; the active link comes from
-// document.body.dataset.page.
+// Nav, footer, and the function that puts a page together. Shared by every
+// page; the active link comes from <body data-page="...">.
 
+// Renamed because all src files share one global scope, and kit.jsx and
+// page-company.jsx use the plain names there.
 const { useState: useStateC, useEffect: useEffectC } = React;
 
+/* ── Nav ─────────────────────────────────────────────────────
+   Below 940px (see styles.css) the links and the button give way to a
+   burger that opens the same links as a list.
+------------------------------------------------------------- */
 function Nav() {
   const { NAV_LINKS } = window.VT_DATA;
   const { Lockup } = window.VT;
@@ -10,13 +16,15 @@ function Nav() {
   const [open, setOpen] = useStateC(false);
   const current = document.body.dataset.page;
 
+  // The bar is transparent over the hero and gets its background after 10px.
   useEffectC(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
-    onScroll();
+    onScroll(); // the page may open already scrolled, for example after a reload
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // The page behind the open menu must not scroll.
   useEffectC(() => {
     document.body.classList.toggle("no-scroll", open);
     return () => document.body.classList.remove("no-scroll");
@@ -50,6 +58,7 @@ function Nav() {
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
+            {/* The burger: one line, its shadows are the other two. */}
             <span
               style={{
                 display: "block",
@@ -68,6 +77,7 @@ function Nav() {
         <div className="nav-mobile">
           <div className="wrap">
             {NAV_LINKS.map(l => (
+              // Closed by hand, because a link within the same page loads nothing.
               <a key={l.id} href={l.href} onClick={() => setOpen(false)}>{l.label}</a>
             ))}
             <a href="property.html#offerings" className="btn btn--primary" style={{ marginTop: 18, display: "inline-flex" }}>
@@ -80,9 +90,13 @@ function Nav() {
   );
 }
 
+/* ── Footer ──────────────────────────────────────────────────
+   Site map, company record, disclaimer. The record and the
+   disclaimer have to be on every page.
+------------------------------------------------------------- */
 function Footer() {
   const { COMPANY, LEGAL, FOOTER_COLUMNS, DISCLAIMER } = window.VT_DATA;
-  const { Lockup, WaveRule } = window.VT;
+  const { Lockup, WaveRule, EXTERNAL_LINK } = window.VT;
 
   return (
     <footer className="footer">
@@ -90,7 +104,7 @@ function Footer() {
         <WaveRule height={18} opacity={0.55} />
         <div className="footer-grid">
           <div className="stack">
-            <Lockup markSize={40} type={26} sub={`${COMPANY.city}`} />
+            <Lockup markSize={40} type={26} sub={COMPANY.city} />
             <p className="small" style={{ maxWidth: "32ch", marginTop: 6 }}>
               Liberland's blockchain and crypto branch. Land, ledger, and the rails between them.
             </p>
@@ -107,7 +121,7 @@ function Footer() {
                 <a
                   key={l.label}
                   href={l.href}
-                  {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  {...(l.external ? EXTERNAL_LINK : {})}
                 >
                   {l.label}
                 </a>
@@ -144,7 +158,7 @@ function Footer() {
         <div className="footer-base">
           <div>{COMPANY.name} · a Liberland company</div>
           <div className="flex" style={{ gap: 20 }}>
-            <a href={COMPANY.parentUrl} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>liberland.org</a>
+            <a href={COMPANY.parentUrl} {...EXTERNAL_LINK} style={{ color: "inherit" }}>liberland.org</a>
             <a href="brand.html" style={{ color: "inherit" }}>Brand v1.0</a>
           </div>
         </div>
@@ -153,11 +167,14 @@ function Footer() {
   );
 }
 
-/* Mounts the page component named by window.VT_PAGE between the
-   shared nav and footer. Every page ends by calling this. */
+/* ── Mounting ────────────────────────────────────────────────
+   Puts the component stored in window.VT_PAGE between the shared nav
+   and footer. Every HTML file ends by calling this.
+------------------------------------------------------------- */
 function mountPage() {
   function Shell() {
     window.VT.useReveal();
+
     // The browser resolves location.hash before React has rendered anything,
     // so an inbound link like property.html#offerings would land at the top
     // of the page. Re-run the jump once the target actually exists.
@@ -179,6 +196,4 @@ function mountPage() {
   ReactDOM.createRoot(document.getElementById("root")).render(<Shell />);
 }
 
-window.VT_Nav = Nav;
-window.VT_Footer = Footer;
 window.VT_mount = mountPage;

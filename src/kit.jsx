@@ -1,7 +1,18 @@
-// Votula brand kit — the marks and motifs from brand.html as reusable pieces.
-// Everything here is geometry only; colour comes from the tone prop or CSS vars.
+// Votula brand kit — everything that more than one page draws.
+//
+// Contents, in this order:
+//   Marks and motifs   Mark, Lockup, WaveRule, ChainStrip, SunsetBackdrop
+//   Page parts         PageHero, SectionHead, ActionPanel, BandLabel
+//   Cards              AccentCard, NoteCard, MiniStat, ProgressBar, LayerConnector
+//   Data               ParamTable
+//   Helpers            useReveal, percentOf, EXTERNAL_LINK
+//
+// The pieces hold no facts: figures and texts come from the page or data.jsx.
+// Something used by a single page stays in that page's file: the browser
+// compiles this one again on every page, so each piece here slows them all.
+// The motifs are explained for designers at brand.html.
 
-const { useId, useState, useEffect, useRef } = React;
+const { useId, useEffect } = React;
 
 /* ── Mark A · Sunset V ───────────────────────────────────────
    A setting sun cut by the horizon. The V is the first letter of
@@ -11,6 +22,8 @@ const { useId, useState, useEffect, useRef } = React;
            light      all salt
 ------------------------------------------------------------- */
 function Mark({ size = 40, tone = "brand", color, title }) {
+  // Several marks can be on one page and each needs its own clip id. React's
+  // ids contain colons, which would break the url(#...) reference below.
   const clip = useId().replace(/:/g, "");
   const sun = tone === "brand" ? "#FFD200" : color || (tone === "light" ? "#FBF7EC" : "#06090E");
   const vee = tone === "brand" ? "#FBF7EC" : sun;
@@ -35,7 +48,8 @@ function Mark({ size = 40, tone = "brand", color, title }) {
   );
 }
 
-/* Horizontal lockup. Clear space equals the height of the sun disc. */
+/* The mark with the name beside it (or below it when stacked). A link home
+   unless href is null. Clear space equals the height of the sun disc. */
 function Lockup({ markSize = 34, type = 24, tone = "brand", sub, href = "index.html", stacked = false }) {
   const ink = tone === "brand" || tone === "light" ? "var(--salt)" : "var(--black)";
   const Tag = href ? "a" : "div";
@@ -46,7 +60,7 @@ function Lockup({ markSize = 34, type = 24, tone = "brand", sub, href = "index.h
         display: "flex",
         flexDirection: stacked ? "column" : "row",
         alignItems: stacked ? "flex-start" : "center",
-        gap: stacked ? 12 : 12,
+        gap: 12,
         color: ink,
       }}
       aria-label="Votula — home"
@@ -69,7 +83,14 @@ function Lockup({ markSize = 34, type = 24, tone = "brand", sub, href = "index.h
 /* ── Double wave rule ────────────────────────────────────────
    Replaces the horizontal divider. Lagoon over Danube blue.
 ------------------------------------------------------------- */
+
+// The outline of one wave as an SVG path. y is the height of the line, width
+// how far it must reach, seg the length of one bump (all in SVG units).
+//   q  draws the first bump
+//   t  repeats it, mirrored each time, which makes the up-and-down of a wave
 function wavePath(y, width = 1200, seg = 30) {
+  // 0.55 of the length is how high the bump arches. Chosen by eye, it seems:
+  // no reason is recorded.
   let d = `M0 ${y} q${seg / 2} -${Math.round(seg * 0.55)} ${seg} 0`;
   for (let x = seg; x < width; x += seg) d += ` t${seg} 0`;
   return d;
@@ -87,6 +108,10 @@ function WaveRule({ height = 22, opacity = 0.9 }) {
 /* ── Chain strip ─────────────────────────────────────────────
    Progress, timelines, steps. The last block stays dashed until
    it is confirmed.
+
+   steps      [{ title, body }, ...]
+   confirmed  index of the last finished step, counted from 0. Steps
+              after it are dashed. Leave it out to finish them all.
 ------------------------------------------------------------- */
 function ChainStrip({ steps, confirmed = steps.length - 1 }) {
   return (
@@ -102,6 +127,7 @@ function ChainStrip({ steps, confirmed = steps.length - 1 }) {
     >
       {steps.map((s, i) => {
         const isPending = i > confirmed;
+        // Every step but the last draws the line that leads to the next one.
         return (
           <li key={s.title} style={{ position: "relative", paddingRight: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
@@ -136,6 +162,7 @@ function ChainStrip({ steps, confirmed = steps.length - 1 }) {
 /* ── Sunset hero background ──────────────────────────────────
    Heat at the top, ledger at the bottom. Exactly one sun.
    `full` = the landing hero ramp; otherwise a shorter interior band.
+   The sun is placed by its centre, not by its corner.
 ------------------------------------------------------------- */
 function SunsetBackdrop({ full = false, sunTop = "34%", sunLeft = "50%", sunWidth = "min(560px, 70vw)", sunOpacity = 1 }) {
   return (
@@ -193,9 +220,13 @@ function PageHero({ eyebrow, title, lede, actions, aside }) {
   );
 }
 
-/* ── Section header ──────────────────────────────────────── */
+/* ── Section header ──────────────────────────────────────────
+   Number and title on the left, an optional remark on the right.
+   title is { eyebrow, head }: the small label and the headline.
+------------------------------------------------------------- */
 function SectionHead({ index, title, note, tone = "lagoon" }) {
-  const cls = tone === "yellow" ? "eyebrow eyebrow--yellow" : tone === "sunset" ? "eyebrow eyebrow--sunset" : "eyebrow";
+  // Lagoon is the colour .eyebrow already has, so it needs no extra class.
+  const cls = tone === "lagoon" ? "eyebrow" : `eyebrow eyebrow--${tone}`;
   return (
     <div className="sec-head">
       <div>
@@ -207,10 +238,103 @@ function SectionHead({ index, title, note, tone = "lagoon" }) {
   );
 }
 
+/* ── Action panel ────────────────────────────────────────────
+   The closing box of a page: a headline and what to do next.
+   titleWidth and textWidth (in ch) decide where the lines break.
+------------------------------------------------------------- */
+function ActionPanel({ label, title, titleWidth, text, textWidth, actions }) {
+  // The grid is positioned absolutely, so everything that has to be readable
+  // needs position: relative to be drawn on top of it.
+  const onTop = { position: "relative" };
+  return (
+    <div className="card card--pad stack stack--lg" style={{ marginTop: 20, position: "relative", overflow: "hidden", padding: "clamp(28px, 4vw, 44px)" }} data-reveal>
+      <div className="grid-horizon grid-horizon--lagoon" style={{ height: "60%", opacity: 0.5 }} />
+      <div className="eyebrow" style={onTop}>{label}</div>
+      <h2 className="h2" style={{ ...onTop, maxWidth: titleWidth }}>{title}</h2>
+      {text && <p className="small" style={{ ...onTop, maxWidth: textWidth, color: "var(--text-2)" }}>{text}</p>}
+      <div className="flex" style={{ ...onTop, gap: 12, marginTop: 6 }}>{actions}</div>
+    </div>
+  );
+}
+
+/* The small label above a headline on a yellow band. The usual .eyebrow is
+   lagoon, which is hard to read on yellow. */
+function BandLabel({ children }) {
+  return (
+    <div style={{ fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.2em", textTransform: "uppercase", opacity: 0.7 }}>
+      {children}
+    </div>
+  );
+}
+
+/* ── Cards ───────────────────────────────────────────────────
+   AccentCard  a main point, marked with its own colour
+   NoteCard    a small supporting point: title and one paragraph
+------------------------------------------------------------- */
+
+// The coloured line down the left edge. The card around it must have
+// position: relative (to hold it) and overflow: hidden (to round its corners).
+function AccentStripe({ colour }) {
+  return <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: colour, opacity: 0.85 }} />;
+}
+
+function AccentCard({ colour, label, title, body }) {
+  return (
+    <div className="card card--pad stack stack--lg" data-reveal style={{ position: "relative", overflow: "hidden" }}>
+      <AccentStripe colour={colour} />
+      <div className="eyebrow" style={{ color: colour }}>{label}</div>
+      <h3 className="h3">{title}</h3>
+      <p className="small" style={{ color: "var(--text-2)" }}>{body}</p>
+    </div>
+  );
+}
+
+// reveal: the card fades in on its own. Leave it out when the grid around the
+// cards has data-reveal already, or they would fade in twice.
+function NoteCard({ title, body, reveal = false }) {
+  return (
+    // undefined, not false: React would write data-reveal="false" into the
+    // page, and useReveal looks only for the attribute, not for its value.
+    <div className="card card--pad stack stack--sm" data-reveal={reveal || undefined}>
+      <h3 className="h4">{title}</h3>
+      <p className="small">{body}</p>
+    </div>
+  );
+}
+
+/* A figure with a caption under it, for the card beside a page headline. */
+function MiniStat({ size, note, children }) {
+  return (
+    <div className="stack stack--sm">
+      <div className="figure" style={{ fontSize: size }}>{children}</div>
+      <div className="data">{note}</div>
+    </div>
+  );
+}
+
+/* A bar filled from the left. percent is a CSS width such as "78.87%". */
+function ProgressBar({ percent, height, marginTop }) {
+  return (
+    <div style={{ height, borderRadius: 999, background: "rgba(251,247,236,.1)", overflow: "hidden", marginTop }}>
+      <div style={{ width: percent, height: "100%", background: "var(--ramp-depth)" }} />
+    </div>
+  );
+}
+
+/* The short vertical line between two stacked layers. */
+function LayerConnector({ height, opacity }) {
+  return (
+    <div style={{ display: "grid", placeItems: "center", height }} aria-hidden="true">
+      <span style={{ width: 2, height: "100%", background: "var(--lagoon)", opacity }} />
+    </div>
+  );
+}
+
 /* ── Parameter table ─────────────────────────────────────────
    Protocol values are data, so they are set in the mono face and
    right-aligned in every column but the first. Wide tables scroll
    inside their own box rather than pushing the page sideways.
+   The first cell of a row is its name and must be unique in the table.
 ------------------------------------------------------------- */
 function ParamTable({ title, cols, rows, note }) {
   return (
@@ -241,111 +365,25 @@ function ParamTable({ title, cols, rows, note }) {
   );
 }
 
-/* ── Module chips ────────────────────────────────────────────
-   One kernel layer: its name, what it is for, and the contracts
-   that live in it. Contract names are data, so: mono.
+/* ── Reveal-on-scroll ────────────────────────────────────────
+   Fades in everything marked data-reveal when it scrolls into view.
+   Called once per page, from the shell in chrome.jsx.
 ------------------------------------------------------------- */
-function LayerCard({ name, note, modules, colour, badge }) {
-  return (
-    <div className="card card--pad stack stack--lg" style={{ position: "relative", overflow: "hidden" }}>
-      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: colour, opacity: 0.85 }} />
-      <div className="flex" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-        <div className="stack stack--sm">
-          <div className="eyebrow" style={{ color: colour }}>{name}</div>
-          <p className="small" style={{ color: "var(--text-2)" }}>{note}</p>
-        </div>
-        {badge && <span className="data" style={{ color: "var(--text-4)", whiteSpace: "nowrap" }}>{badge}</span>}
-      </div>
-      <div className="flex" style={{ gap: 8 }}>
-        {modules.map(m => <span key={m} className="chip">{m}</span>)}
-      </div>
-    </div>
-  );
-}
-
-/* ── Copy block ──────────────────────────────────────────────
-   A block of text somebody needs to paste somewhere else — the
-   billing details, mainly. Mono, selectable, and one button away
-   from the clipboard.
-------------------------------------------------------------- */
-function CopyBlock({ text, tone = "dark" }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef(null);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (e) {
-      // No clipboard API, or no permission in this context: fall back to
-      // a hidden textarea, which works everywhere that matters.
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); } catch (_) { /* nothing left to try */ }
-      ta.remove();
-    }
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 2200);
-  };
-
-  return (
-    <div className={`copyblock copyblock--${tone}`}>
-      <pre className="copyblock-text">{text}</pre>
-      <button type="button" className="copyblock-btn" onClick={copy} aria-live="polite">
-        {copied ? "Copied ✓" : "Copy"}
-      </button>
-    </div>
-  );
-}
-
-/* ── Record rows ─────────────────────────────────────────────
-   A certified fact and its value. Definition list, because that
-   is what it is.
-------------------------------------------------------------- */
-function RecordList({ rows }) {
-  return (
-    <dl className="record">
-      {rows.map(([k, v]) => (
-        <div key={k} className="record-row">
-          <dt>{k}</dt>
-          <dd>{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/* ── Stat ────────────────────────────────────────────────── */
-function Stat({ label, value, unit, note }) {
-  return (
-    <div className="stack stack--sm">
-      <div className="eyebrow eyebrow--mute">{label}</div>
-      <div className="figure">
-        {value}
-        {unit && <span style={{ fontSize: "0.45em", color: "var(--yellow)", marginLeft: 8, letterSpacing: 0 }}>{unit}</span>}
-      </div>
-      {note && <div className="data">{note}</div>}
-    </div>
-  );
-}
-
-/* ── Reveal-on-scroll ────────────────────────────────────── */
 function useReveal() {
   useEffect(() => {
     const els = Array.from(document.querySelectorAll("[data-reveal]"));
     if (!els.length) return;
+    // The class that hides the element is added here and not in the markup, so
+    // that nothing stays invisible if this function does not run.
     els.forEach(e => e.classList.add("reveal"));
     const io = new IntersectionObserver(
       entries => entries.forEach(en => {
+        // Each element appears once; scrolling back does not hide it again.
         if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
       }),
+      // Wait until 6% of the element is at least 40px above the bottom edge.
+      // The threshold must stay small: 6% of a very tall block still fits on a
+      // phone screen, a large share of it never would.
       { threshold: 0.06, rootMargin: "0px 0px -40px 0px" }
     );
     els.forEach(e => io.observe(e));
@@ -353,7 +391,23 @@ function useReveal() {
   }, []);
 }
 
+/* ── Helpers ─────────────────────────────────────────────── */
+
+// For links that leave the site: open a new tab, and give the other site no
+// access to ours (noopener) and no information where the visitor came from.
+const EXTERNAL_LINK = { target: "_blank", rel: "noopener noreferrer" };
+
+// How much of the total is done, as a CSS width: percentOf("31", "48") gives
+// "64.58333333333334%". The figures in data.jsx are text, so they are converted
+// first. Anything that is not a number gives "0%", an empty bar.
+function percentOf(part, total) {
+  return `${(Number(part) / Number(total)) * 100 || 0}%`;
+}
+
+/* What the other files may use. They take it from window.VT, see README. */
 window.VT = {
-  Mark, Lockup, WaveRule, ChainStrip, SunsetBackdrop, PageHero, SectionHead, Stat,
-  ParamTable, LayerCard, CopyBlock, RecordList, useReveal, wavePath,
+  Mark, Lockup, WaveRule, ChainStrip, SunsetBackdrop,
+  PageHero, SectionHead, ActionPanel, BandLabel,
+  AccentStripe, AccentCard, NoteCard, MiniStat, ProgressBar, LayerConnector, ParamTable,
+  useReveal, wavePath, percentOf, EXTERNAL_LINK,
 };
