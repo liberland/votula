@@ -1,0 +1,23 @@
+name: Unit tests
+
+# Runs the unit tests on every pull request and on every push to main.
+# They need nothing but Node, so there is no install step.
+# The browser tests (npm test) are not run here.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:unit
