@@ -82,6 +82,29 @@ brand.html     page-brand.jsx     Hero, Idea, Marks, Colour, Type, Motifs, Voice
 - **A piece moves to `kit.jsx` once a second page needs it.** Until then it stays with its page. Every page
   compiles `kit.jsx` again in the browser, so whatever is in it slows all of them down.
 
+## Tests
+
+```
+npm run test:unit         # unit tests: about a second, needs only Node 22, nothing to install
+npm install && npm test   # browser tests (Playwright): about half a minute
+```
+
+GitHub runs the unit tests on every pull request and every push to `main` (`.github/workflows/test.yml`).
+A failed test does not stop the deployment, which is a separate workflow.
+
+| File | What it checks |
+|---|---|
+| `unit-tests/data.test.js` | Facts written in two places agree: address, IBC number, dates, release tag. Tables have no missing cells. The billing block is exact. |
+| `unit-tests/kit.test.js` | Widths of progress bars, the wave line, which steps are dashed, fading in, safe external links. |
+| `unit-tests/chrome.test.js` | Highlighted menu item, footer with the company record, order of the page, jumping to a `#section`. |
+| `unit-tests/pages.test.js` | Every page: script order, one main heading, unique ids, links to sections that exist, no missing values. Also the offerings, the copy button, the contact cards and the contents of the docs. |
+| `tests/site.spec.js` | The same site in a real browser: pages load, links work, nothing overflows on a phone. |
+
+`unit-tests/load-site.js` is the helper that runs the browser files in Node. Its header says what is faked.
+
+**Not covered:** whether the figures are true (compare them with the certificates and the release by hand),
+how the pages look, and Google Fonts.
+
 ## Deployment
 
 `.github/workflows/deploy.yml` publishes the repository as it is (no build step) on GitHub Pages on every push to `main` (or by hand: Actions → Deploy votula.ll.land → Run workflow). The deployed commit is in `/version.txt`. Settings → Pages: source GitHub Actions, custom domain votula.ll.land. DNS: `votula` CNAME `liberland.github.io`.
@@ -92,7 +115,6 @@ No build step: vendored React 18 plus in-browser Babel, the same pattern as `lib
 
 ```
 npx serve .        # any static server; do not use -s, this is a multi-page site
-npm install && npm test   # Playwright: mount, chrome, links, mobile overflow
 ```
 
 The design system is documented at `brand.html`.
