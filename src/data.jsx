@@ -1,4 +1,11 @@
 // Shared site data. One file to edit when the facts change.
+//
+//   PLACEHOLDER      made-up figures, to be replaced before launch
+//   CHAIN            the protocol, copied from the frozen release
+//   COMPANY, LEGAL   contacts and the company record
+//   NAV_LINKS, FOOTER_COLUMNS, MARQUEE, DISCLAIMER   shared texts and links
+//
+// Loaded first on every page. The other files read it from window.VT_DATA.
 
 /* ============================================================
    ⚠ PLACEHOLDER FIGURES
@@ -212,6 +219,8 @@ const CHAIN = {
   ],
 };
 
+/* Names, links and the contact address. Unlike LEGAL below, this is how the
+   company presents itself, not what the certificates say. */
 const COMPANY = {
   name:     "Votula, Ltd.",
   city:     "Mahé, Seychelles",
@@ -286,6 +295,8 @@ LEGAL.billingBlock = [
   COMPANY.email,
 ].join("\n");
 
+/* The main menu. id must equal data-page in the <body> of the target page:
+   that is how the menu knows which link to highlight. */
 const NAV_LINKS = [
   { href: "protocol.html", label: "Protocol",  id: "protocol" },
   { href: "property.html", label: "Property",  id: "property" },
@@ -295,6 +306,7 @@ const NAV_LINKS = [
   { href: "docs.html",     label: "Docs",      id: "docs" },
 ];
 
+/* The site map in the footer. external: true opens the link in a new tab. */
 const FOOTER_COLUMNS = [
   {
     title: "Protocol",
@@ -335,12 +347,15 @@ const FOOTER_COLUMNS = [
   },
 ];
 
-/* The one joke per page lives here so nobody writes two. */
+/* The words running across the landing page.
+   The one joke per page lives here so nobody writes two. */
 const MARQUEE = [
   "SUN", "·", "WAVE", "·", "BLOCK", "·",
   "LAND", "·", "LEDGER", "·", "LIBERTY", "·",
 ];
 
+/* Shown in every footer and on the company page. It repeats the IBC number and
+   the office address from LEGAL in words: change both together. */
 const DISCLAIMER =
   "Votula, Ltd. is an International Business Company registered in the Republic of Seychelles, IBC No. 156846, " +
   "with its registered office at House of Francis, Room 303, Ile du Port, Mahé. Nothing on this site is an offer to sell " +
